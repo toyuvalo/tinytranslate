@@ -24,6 +24,11 @@ DefaultGroupName={#MyAppName}
 DisableProgramGroupPage=yes
 OutputBaseFilename=TinyTranslate-Setup
 OutputDir=.
+#ifdef SIGN
+; CI passes /DSIGN and /Sazsign=<command> (Azure Artifact Signing, publisher "Yuval Olsha").
+SignTool=azsign
+SignedUninstaller=yes
+#endif
 SetupIconFile=..\assets\icon.ico
 Compression=lzma2
 SolidCompression=yes

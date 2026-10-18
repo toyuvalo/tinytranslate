@@ -13,6 +13,13 @@ permissions:
 jobs:
   build:
     runs-on: windows-latest
+    # Code signing: the 'signing' environment (master/main + v* tags only) is the
+    # only subject the Azure identity github-artifact-signing trusts (OIDC, no
+    # secret). It holds the Signer role on the dvlce-public certificate profile.
+    environment: signing
+    permissions:
+      contents: write
+      id-token: write
 
     steps:
       - uses: actions/checkout@v4
@@ -48,6 +55,45 @@ jobs:
             --collect-all argostranslate `
             settings.py
 
+      - name: Azure login (OIDC, for code signing)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ vars.AZURE_CLIENT_ID }}
+          tenant-id: ${{ vars.AZURE_TENANT_ID }}
+          subscription-id: ${{ vars.AZURE_SUBSCRIPTION_ID }}
+
+      # signtool + the Artifact Signing dlib (NuGet, hash-pinned), wrapped in
+      # azsign.cmd. Signer shows as "Yuval Olsha". Same recipe as the desktop
+      # helper G:\dev-tools\artifact-signing-client\azsign.cmd.
+      - name: Set up code signing (Azure Artifact Signing)
+        run: |
+          $d = Join-Path $env:RUNNER_TEMP 'artifact-signing'
+          New-Item -ItemType Directory -Force $d | Out-Null
+          Invoke-WebRequest 'https://api.nuget.org/v3-flatcontainer/microsoft.artifactsigning.client/1.0.128/microsoft.artifactsigning.client.1.0.128.nupkg' -OutFile "$d\pkg.zip"
+          if ((Get-FileHash "$d\pkg.zip").Hash -ne '74BD7D27E6CE1051409C38D9B46BC8DF0400ECD643D51FFBF2AC00869061E40B') { throw 'signing client package hash mismatch' }
+          Expand-Archive "$d\pkg.zip" $d -Force
+          @{
+            Endpoint = 'https://eus.codesigning.azure.net'
+            CodeSigningAccountName = 'dvlce-signing'
+            CertificateProfileName = 'dvlce-public'
+            ExcludeCredentials = @('ManagedIdentityCredential','EnvironmentCredential','WorkloadIdentityCredential','SharedTokenCacheCredential','VisualStudioCredential','VisualStudioCodeCredential','AzurePowerShellCredential','AzureDeveloperCliCredential','InteractiveBrowserCredential')
+          } | ConvertTo-Json | Set-Content "$d\metadata.json"
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter signtool.exe | Where-Object FullName -match '\\x64\\' | Sort-Object FullName | Select-Object -Last 1
+          if (-not $signtool) { throw 'signtool.exe not found' }
+          # ProgramW6432: ISCC.exe is 32-bit, so %ProgramFiles% in its children is (x86).
+          $lines = @(
+            '@echo off',
+            'set "PATH=%ProgramW6432%\Microsoft SDKs\Azure\CLI2\wbin;%PATH%"',
+            ('"{0}" sign /fd SHA256 /tr http://timestamp.acs.microsoft.com /td SHA256 /dlib "{1}" /dmdf "{2}" %*' -f $signtool.FullName, "$d\bin\x64\Azure.CodeSigning.Dlib.dll", "$d\metadata.json")
+          )
+          Set-Content "$d\azsign.cmd" $lines -Encoding ascii
+          "AZSIGN=$d\azsign.cmd" | Out-File $env:GITHUB_ENV -Append -Encoding utf8
+
+      - name: Sign executables
+        run: |
+          & $env:AZSIGN dist\TinyTranslate.exe dist\TinyTranslateSettings.exe
+          if ($LASTEXITCODE -ne 0) { throw "signing failed (exit $LASTEXITCODE)" }
+
       - name: Resolve release metadata
         id: meta
         shell: bash
@@ -58,7 +104,8 @@ jobs:
             rolling="false"
           else
             tag="latest"
-            version="1.0.2"
+            # Rolling builds take the version from config.py (was a stale hardcoded value).
+            version="$(sed -n 's/^VERSION = "\(.*\)"/\1/p' config.py | tr -d '\r')"
             rolling="true"
           fi
           {
@@ -74,9 +121,20 @@ jobs:
             choco install innosetup -y --no-progress
             $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
           }
-          & "$iscc" "/DMyAppVersion=${{ steps.meta.outputs.version }}" installer\tinytranslate.iss
+          # /DSIGN + /Sazsign: Inno Setup signs the setup exe and the uninstaller.
+          & "$iscc" "/DMyAppVersion=${{ steps.meta.outputs.version }}" /DSIGN "/Sazsign=`$q$env:ComSpec`$q /d /c `$q`$q$env:AZSIGN`$q `$f`$q" installer\tinytranslate.iss
           if (-not (Test-Path "installer\TinyTranslate-Setup.exe")) {
             throw "TinyTranslate-Setup.exe was not produced"
+          }
+
+      - name: Verify signatures
+        run: |
+          foreach ($f in @('dist\TinyTranslate.exe', 'dist\TinyTranslateSettings.exe', 'installer\TinyTranslate-Setup.exe')) {
+            $s = Get-AuthenticodeSignature $f
+            if ($s.Status -ne 'Valid' -or $s.SignerCertificate.Subject -notmatch '^CN=Yuval Olsha,') {
+              throw "$f signature: $($s.Status), signer '$($s.SignerCertificate.Subject)'"
+            }
+            Write-Host "$f : signed by Yuval Olsha"
           }
 
       - name: Package portable zip
