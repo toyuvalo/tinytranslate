@@ -1,0 +1,14 @@
+Release notice: Fieldbook 4.2
+
+Fieldbook 4.2 is now available for all customers on the Team and Business plans. This release focuses on faster syncing and clearer reports for crews that work in places with a weak signal.
+
+What is new
+Offline Queue now keeps every entry on the device until the upload is confirmed, so a lost connection no longer causes a lost note. When the signal returns, Quick Sync sends the oldest entries first and shows a progress bar. Large photos are compressed before upload, which reduces mobile data use by about forty percent.
+
+Site Reports have a new layout. Each report now begins with a one-paragraph summary, followed by the weather, the list of workers on site and the photos grouped by area. Managers can export a report as a PDF and share it with a client through a private link that expires after fourteen days.
+
+Fixes
+We fixed a problem where the Crew Calendar showed shifts one hour early after a daylight saving change. We also fixed a crash that happened when a user opened a Site Report that had more than two hundred photos.
+
+How to update
+On iOS and Android the update is installed automatically over Wi-Fi. Customers who manage their own devices can download the installer from the Admin Console under Settings, then Software Updates. If you have a problem after updating, contact Support and include the build number shown at the bottom of the About screen.

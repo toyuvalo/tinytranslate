@@ -31,14 +31,30 @@ def _del_tree(hive, path):
         pass
 
 
+# Targets offered in the flyout when the optional Hy-MT3 engine is ready (no per-pair pack).
+HYMT_MENU_TARGETS = ("fr", "es", "de", "it", "pt", "he", "ar", "ru", "zh", "ja", "ko", "nl", "pl", "tr")
+
+
 def _installed_targets(source_code: str) -> list:
-    """Return [(code, name)] of installed target languages for source_code."""
+    """Return [(code, name)] of target languages for source_code.
+
+    Installed Argos packs always count. When "backend" is "hymt" and the model is ready,
+    the common Hy-MT3 targets are added too.
+    """
     from core.translator import list_installed_pairs
-    from config import LANGUAGES
-    pairs = list_installed_pairs()
+    from config import LANGUAGES, load_config
+    codes = {t for s, t in list_installed_pairs() if s == source_code and t != source_code}
+    try:
+        cfg = load_config()
+        from core import backend
+        if backend.get_backend(cfg) == "hymt":
+            from core import translator_hymt as hy
+            if hy.is_ready(cfg):
+                codes |= {c for c in HYMT_MENU_TARGETS if c != source_code}
+    except Exception:
+        pass   # never let the optional engine break the Argos menu
     return sorted(
-        [(t, LANGUAGES.get(t, t.upper()))
-         for s, t in pairs if s == source_code and t != source_code],
+        [(t, LANGUAGES.get(t, t.upper())) for t in codes],
         key=lambda x: x[1],   # alphabetical by display name
     )
 

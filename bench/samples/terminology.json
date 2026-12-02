@@ -1,0 +1,7 @@
+{
+  "04_release_notice.txt": {
+    "fr": {"Offline Queue": "File hors ligne", "Site Report": "Rapport de chantier", "Crew Calendar": "Calendrier des équipes", "Quick Sync": "Quick Sync"},
+    "es": {"Offline Queue": "Cola sin conexión", "Site Report": "Informe de obra", "Crew Calendar": "Calendario de cuadrillas", "Quick Sync": "Quick Sync"},
+    "he": {"Offline Queue": "תור לא מקוון", "Site Report": "דוח אתר", "Crew Calendar": "לוח משמרות", "Quick Sync": "Quick Sync"}
+  }
+}

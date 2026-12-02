@@ -1,9 +1,9 @@
 ; TinyTranslate installer — registers HKCU shell-menu context actions (no admin required).
-; Build with: ISCC.exe /DMyAppVersion=1.0.2 installer\tinytranslate.iss
+; Build with: ISCC.exe /DMyAppVersion=1.1.0 installer\tinytranslate.iss
 ; Requires dist\TinyTranslate.exe and dist\TinyTranslateSettings.exe already built by PyInstaller.
 
 #ifndef MyAppVersion
-  #define MyAppVersion "1.0.2"
+  #define MyAppVersion "1.1.0"
 #endif
 
 #define MyAppName "TinyTranslate"
