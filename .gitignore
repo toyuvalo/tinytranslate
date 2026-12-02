@@ -7,3 +7,7 @@ __pycache__/
 *.pyo
 
 # Screenshots are committed (used in README)
+
+# Bench output
+bench/out/
+scratch/

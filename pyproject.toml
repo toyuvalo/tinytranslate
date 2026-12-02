@@ -13,3 +13,6 @@ ignore = ["E501"]
 [tool.bandit]
 exclude_dirs = [".venv", "node_modules", "_archive"]
 skips = ["B101", "B311"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

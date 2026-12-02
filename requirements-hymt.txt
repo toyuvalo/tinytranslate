@@ -1,0 +1,6 @@
+# Optional: only for the "hymt" backend (Hy-MT3 1.8B). Install with (one line):
+#   .venv\Scripts\python.exe -m pip install --only-binary=llama-cpp-python --extra-index-url https://abetlen.github.io/llama-cpp-python/whl/cpu -r requirements-hymt.txt
+# Settings -> "Install Hy-MT3" runs the same command. Wheel-only: no C++ compiler needed.
+# The project's CPU index ships prebuilt py3-none wheels (Windows x64, macOS arm64, Linux), so any
+# Python 3 works. PyPI itself ships source only for 0.3.35 and newer, hence --only-binary + the index.
+llama-cpp-python>=0.3.19,<0.4

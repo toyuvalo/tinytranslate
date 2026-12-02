@@ -1,5 +1,9 @@
 {
   "source_lang": "en",
   "target_lang": "fr",
-  "chunk_size": 1500
+  "chunk_size": 1500,
+  "backend": "argos",
+  "terminology": {},
+  "hymt_endpoint": "",
+  "hymt_endpoint_model": ""
 }
