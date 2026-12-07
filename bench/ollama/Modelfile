@@ -1,0 +1,12 @@
+# Hy-MT3 1.8B for Ollama (CPU). Build once, from the GGUF that TinyTranslate downloaded:
+#   ollama create hy-mt3 -f Modelfile
+# Then in config.json: "hymt_endpoint": "http://127.0.0.1:11434", "hymt_endpoint_model": "hy-mt3"
+# Edit the FROM path to your model file.
+FROM C:/Users/YOU/AppData/Local/TinyTranslate/models/Hy-MT3-1.8B-Q4_K_M.gguf
+TEMPLATE """<｜hy_User｜>{{ .Prompt }}<｜hy_Assistant｜>"""
+PARAMETER stop "<｜hy_place▁holder▁no▁2｜>"
+PARAMETER num_ctx 4096
+PARAMETER temperature 0.7
+PARAMETER top_p 0.6
+PARAMETER top_k 20
+PARAMETER repeat_penalty 1.05

@@ -27,12 +27,25 @@ BY_CODE = _LANG_MAP                                      # code -> name
 BY_NAME = {v: k for k, v in _LANG_MAP.items()}          # name -> code
 NAMES   = sorted(_LANG_MAP.values())                     # sorted full names for combobox
 
+ENGINE_LABELS = {
+    "argos": "Argos  (fast, small)",
+    "hymt":  "Hy-MT3 1.8B  (better, slower)",
+}
+ENGINE_BY_LABEL = {v: k for k, v in ENGINE_LABELS.items()}
+
+
+def _error_text(exc: BaseException, limit: int = 70) -> str:
+    """One short line for the status label: the first line of the message, or the type name."""
+    lines = str(exc).strip().splitlines()
+    text = lines[0].strip() if lines else ""
+    return (text or type(exc).__name__)[:limit]
+
 
 def main():
     cfg  = load_config()
     root = tk.Tk()
     root.title(f"TinyTranslate  v{VERSION}  — Settings")
-    root.geometry("480x380")
+    root.geometry("480x470")
     root.resizable(False, False)
     root.configure(bg=BG)
     root.eval("tk::PlaceWindow . center")
@@ -65,6 +78,17 @@ def main():
     src_cb = _lang_row(frm, "Source language", src_var)
     tgt_cb = _lang_row(frm, "Target language", tgt_var)
 
+    # ── Engine ────────────────────────────────────────────────────────────────
+    from core import backend as _backend
+    engine_var = tk.StringVar(value=ENGINE_LABELS[_backend.get_backend(cfg)])
+    erow = tk.Frame(frm, bg=BG)
+    erow.pack(fill="x", pady=6)
+    tk.Label(erow, text="Translation engine", bg=BG, fg=TEXT,
+             font=("Segoe UI", 10), width=18, anchor="w").pack(side="left")
+    engine_cb = ttk.Combobox(erow, textvariable=engine_var, values=list(ENGINE_LABELS.values()),
+                             state="readonly", width=26, font=("Segoe UI", 10))
+    engine_cb.pack(side="left")
+
     # ── Pack status + download button ─────────────────────────────────────────
     status_row = tk.Frame(root, bg=BG)
     status_row.pack(padx=36, fill="x", pady=(2, 0))
@@ -77,11 +101,25 @@ def main():
                        bg=GOLD, fg="#1e1e2e", font=("Segoe UI", 9, "bold"),
                        relief="flat", padx=12, pady=3, cursor="hand2")
 
+    def _engine():
+        return ENGINE_BY_LABEL.get(engine_var.get(), "argos")
+
     def _update_status(*_):
         src_code = BY_NAME.get(src_var.get())
         tgt_code = BY_NAME.get(tgt_var.get())
         if not src_code or not tgt_code:
             return
+        if _engine() == "hymt":
+            from core import translator_hymt as hy
+            if hy.is_ready(dict(cfg, backend="hymt")):
+                dl_btn.pack_forget()
+                status_lbl.config(text="✓  Hy-MT3 is ready (any language pair)", fg=GREEN)
+            else:
+                status_lbl.config(text="  Hy-MT3 is not installed yet", fg=SUBTEXT)
+                dl_btn.config(text="Install Hy-MT3")
+                dl_btn.pack(side="right")
+            return
+        dl_btn.config(text="Download pack")
         try:
             from core.translator import is_pack_installed
             installed = is_pack_installed(src_code, tgt_code)
@@ -103,10 +141,36 @@ def main():
 
     src_cb.bind("<<ComboboxSelected>>", _update_status)
     tgt_cb.bind("<<ComboboxSelected>>", _update_status)
+    engine_cb.bind("<<ComboboxSelected>>", _update_status)
+
+    def _do_download_hymt(src_code, tgt_code):
+        dl_btn.config(state="disabled")
+        status_lbl.config(text="  Installing Hy-MT3 (~1.35 GB)…", fg=GOLD)
+        root.update()
+
+        def _say(msg):
+            root.after(0, lambda: status_lbl.config(text="  " + msg[:56], fg=GOLD))
+
+        def _worker():
+            try:
+                from core.registry import register
+                _backend.prepare(dict(cfg, backend="hymt"), src_code, tgt_code, _say)
+                register(src_code)
+                root.after(0, _update_status)
+            except Exception as e:
+                err = _error_text(e)   # bind now: Python deletes `e` when this block ends
+                root.after(0, lambda err=err: status_lbl.config(
+                    text=f"  Error: {err}", fg=RED))
+            finally:
+                root.after(0, lambda: dl_btn.config(state="normal"))
+
+        threading.Thread(target=_worker, daemon=True).start()
 
     def _do_download():
         src_code = BY_NAME.get(src_var.get())
         tgt_code = BY_NAME.get(tgt_var.get())
+        if _engine() == "hymt":
+            return _do_download_hymt(src_code, tgt_code)
         dl_btn.config(state="disabled")
         status_lbl.config(
             text=f"  Downloading {src_var.get()} → {tgt_var.get()} (~100 MB)…",
@@ -122,8 +186,9 @@ def main():
                 register(src_code)   # rebuild context menu with the new language
                 root.after(0, _update_status)
             except Exception as e:
-                root.after(0, lambda: status_lbl.config(
-                    text=f"  Error: {e}", fg=RED))
+                err = _error_text(e)   # bind now: Python deletes `e` when this block ends
+                root.after(0, lambda err=err: status_lbl.config(
+                    text=f"  Error: {err}", fg=RED))
             finally:
                 root.after(0, lambda: dl_btn.config(state="normal"))
 
@@ -161,7 +226,15 @@ def main():
         cfg["source_lang"] = BY_NAME.get(src_var.get(), cfg["source_lang"])
         cfg["target_lang"] = BY_NAME.get(tgt_var.get(), cfg["target_lang"])
         cfg["chunk_size"]  = chunk_var.get()
+        engine_changed     = cfg.get("backend") != _engine()
+        cfg["backend"]     = _engine()
         save_config(cfg)
+        if engine_changed:   # refresh the right-click flyout for the chosen engine
+            try:
+                from core.registry import register
+                register(cfg["source_lang"])
+            except Exception:
+                pass
         save_lbl.config(text="Settings saved.")
         root.after(2000, lambda: save_lbl.config(text=""))
 

@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-TinyTranslate v1.0.0
+TinyTranslate v1.1.0
 Right-click any .txt, .docx, or .pdf → translate offline → save as filename_FR.txt
-No API key. No cloud. Uses Argos Translate local models.
+No API key. No cloud. Uses Argos Translate local models, or the optional Hy-MT3 model.
 """
 import sys
 import os
@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from config import load_config, VERSION
 from core.reader import read_file
-from core.translator import translate, is_pack_installed, install_language_pack
+from core import backend
 from core.gui import ProgressWindow, alert
 
 
@@ -60,12 +60,11 @@ def main():
                 suffix = f"  ({i}/{total})" if total > 1 else ""
                 progress.update(f"Translating {src.upper()} → {tgt.upper()}{suffix}")
 
-            if not is_pack_installed(src, tgt):
-                progress.update(f"Downloading {src.upper()} -> {tgt.upper()} model (~100 MB)...")
-                install_language_pack(src, tgt)
+            if not backend.is_ready(cfg, src, tgt):
+                backend.prepare(cfg, src, tgt, progress.update)
 
             progress.update(f"Translating {src.upper()} -> {tgt.upper()}...")
-            translated = translate(text, src, tgt, cfg["chunk_size"], _on_progress)
+            translated = backend.translate(text, cfg, src, tgt, _on_progress)
 
             out_path = _output_path(file_path, tgt)
             progress.update(f"Saving {Path(out_path).name}...")

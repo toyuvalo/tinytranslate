@@ -35,6 +35,12 @@ jobs:
           pip install -r requirements.txt
           pip install pyinstaller
 
+      # Gate: a red test suite stops the build before anything is signed or published.
+      - name: Run tests
+        run: |
+          pip install -r requirements-dev.txt
+          python -m pytest -q -p no:cacheprovider
+
       - name: Build TinyTranslate.exe (main translator)
         run: |
           pyinstaller --onefile --windowed `
@@ -43,6 +49,8 @@ jobs:
             --add-data "assets/icon.ico;assets" `
             --add-data "config.py;." `
             --collect-all argostranslate `
+            --hidden-import core.backend `
+            --hidden-import core.translator_hymt `
             tinytranslate.py
 
       - name: Build TinyTranslateSettings.exe (GUI)
@@ -53,6 +61,8 @@ jobs:
             --add-data "assets/icon.ico;assets" `
             --add-data "config.py;." `
             --collect-all argostranslate `
+            --hidden-import core.backend `
+            --hidden-import core.translator_hymt `
             settings.py
 
       - name: Azure login (OIDC, for code signing)
