@@ -4,7 +4,7 @@ All notable changes to TinyTranslate will be documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
-## [1.1.0] — 2026-12-01
+## [1.1.0] — 2026-12-06
 
 ### Added
 - Optional **Hy-MT3 1.8B** translation engine (Tencent, Apache-2.0). Off by default; Argos stays the default. Choose it under *Translation engine* in Settings or set `"backend": "hymt"` in `config.json`.
@@ -15,6 +15,7 @@ Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 - The right-click flyout lists common target languages when Hy-MT3 is ready, so no per-pair pack is needed.
 - `bench/`: sample documents and `hymt_bench.py`, to compare Argos and Hy-MT3 on your own CPU.
 - `tests/` (pytest) and `requirements-dev.txt`.
+- The release workflow runs the test suite before it builds and signs anything.
 
 ### Changed
 - `config.json` has new keys (`backend`, `terminology`, `hymt_endpoint`, `hymt_endpoint_model`). Old files keep working; missing keys take their defaults.

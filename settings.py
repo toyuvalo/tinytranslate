@@ -34,6 +34,13 @@ ENGINE_LABELS = {
 ENGINE_BY_LABEL = {v: k for k, v in ENGINE_LABELS.items()}
 
 
+def _error_text(exc: BaseException, limit: int = 70) -> str:
+    """One short line for the status label: the first line of the message, or the type name."""
+    lines = str(exc).strip().splitlines()
+    text = lines[0].strip() if lines else ""
+    return (text or type(exc).__name__)[:limit]
+
+
 def main():
     cfg  = load_config()
     root = tk.Tk()
@@ -151,8 +158,9 @@ def main():
                 register(src_code)
                 root.after(0, _update_status)
             except Exception as e:
-                root.after(0, lambda: status_lbl.config(
-                    text=f"  Error: {str(e)[:60]}", fg=RED))
+                err = _error_text(e)   # bind now: Python deletes `e` when this block ends
+                root.after(0, lambda err=err: status_lbl.config(
+                    text=f"  Error: {err}", fg=RED))
             finally:
                 root.after(0, lambda: dl_btn.config(state="normal"))
 
@@ -178,8 +186,9 @@ def main():
                 register(src_code)   # rebuild context menu with the new language
                 root.after(0, _update_status)
             except Exception as e:
-                root.after(0, lambda: status_lbl.config(
-                    text=f"  Error: {e}", fg=RED))
+                err = _error_text(e)   # bind now: Python deletes `e` when this block ends
+                root.after(0, lambda err=err: status_lbl.config(
+                    text=f"  Error: {err}", fg=RED))
             finally:
                 root.after(0, lambda: dl_btn.config(state="normal"))
 

@@ -149,9 +149,10 @@ def install_engine() -> None:
     import sys
     if getattr(sys, "frozen", False):
         raise RuntimeError(
-            "This packaged build does not include the Hy-MT3 engine.\n"
-            "Install TinyTranslate from source, or set hymt_endpoint in config.json to a "
-            "local Ollama or llama-server that serves Hy-MT3."
+            # Line 1 alone must say what to do: the Settings status label shows only line 1.
+            "No Hy-MT3 engine in this build: set hymt_endpoint (see README).\n"
+            "This packaged build cannot install it. Install TinyTranslate from source, or set "
+            "hymt_endpoint in config.json to a local Ollama or llama-server that serves Hy-MT3."
         )
     proc = subprocess.run(  # nosec B603
         [sys.executable, "-m", "pip"] + ENGINE_PIP_ARGS,
@@ -160,6 +161,8 @@ def install_engine() -> None:
     if proc.returncode != 0:
         tail = (proc.stderr or proc.stdout or "").strip()[-600:]
         raise RuntimeError(f"Could not install llama-cpp-python:\n{tail}")
+    # The same process checks engine_installed() next; drop stale import-finder caches.
+    importlib.invalidate_caches()
 
 
 # ── Terminology + prompt ──────────────────────────────────────────────────────

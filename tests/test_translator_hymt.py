@@ -402,3 +402,43 @@ def test_install_engine_refuses_inside_the_packaged_exe(monkeypatch):
 def test_engine_pip_args_are_wheel_only():
     assert "--only-binary=llama-cpp-python" in hy.ENGINE_PIP_ARGS
     assert any(a.startswith("llama-cpp-python") for a in hy.ENGINE_PIP_ARGS)
+
+
+def test_packaged_exe_error_says_what_to_do_on_its_first_line(monkeypatch):
+    # The Settings status label shows only line 1 of an error, so line 1 must carry the advice.
+    import sys
+    monkeypatch.setattr(sys, "frozen", True, raising=False)
+    with pytest.raises(RuntimeError) as err:
+        hy.install_engine()
+    first = str(err.value).splitlines()[0]
+    assert "hymt_endpoint" in first and len(first) <= 70
+
+
+def _pip_result(returncode, stdout="", stderr=""):
+    import subprocess
+    return subprocess.CompletedProcess(args=[], returncode=returncode, stdout=stdout, stderr=stderr)
+
+
+def test_install_engine_refreshes_import_caches_after_pip_succeeds(monkeypatch):
+    import importlib
+    import subprocess
+    import sys
+    monkeypatch.delattr(sys, "frozen", raising=False)
+    calls = []
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: _pip_result(0))
+    monkeypatch.setattr(importlib, "invalidate_caches", lambda: calls.append(1))
+    hy.install_engine()
+    assert calls == [1]
+
+
+def test_install_engine_reports_the_pip_error_tail(monkeypatch):
+    import importlib
+    import subprocess
+    import sys
+    monkeypatch.delattr(sys, "frozen", raising=False)
+    calls = []
+    monkeypatch.setattr(subprocess, "run", lambda *a, **k: _pip_result(1, stderr="boom: no wheel"))
+    monkeypatch.setattr(importlib, "invalidate_caches", lambda: calls.append(1))
+    with pytest.raises(RuntimeError, match="boom: no wheel"):
+        hy.install_engine()
+    assert calls == []

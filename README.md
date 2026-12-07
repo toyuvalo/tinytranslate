@@ -95,7 +95,7 @@ Argos is fast and small, but its output is basic. For contracts, letters and man
 "terminology": { "Site Report": "Rapport de chantier", "Quick Sync": "Quick Sync" }
 ```
 
-**Use Ollama or llama-server instead:** run Hy-MT3 there, then set `"hymt_endpoint": "http://127.0.0.1:11434"` and `"hymt_endpoint_model"` to the model name. No engine install or model download happens in TinyTranslate.
+**Use Ollama or llama-server instead:** run Hy-MT3 there, then set `"hymt_endpoint": "http://127.0.0.1:11434"` and `"hymt_endpoint_model"` to the model name. No engine install or model download happens in TinyTranslate. The document text is sent to that address, so keep it on your own PC (`127.0.0.1`) or a machine you trust.
 
 **Speed is the cost.** One page is about 500 words. Measured on a Ryzen laptop CPU (6 cores, no GPU): Argos about 4 s per page, Hy-MT3 about 48 s per page (a one-page letter takes under a minute; a 20-page contract takes about 16 minutes). Quality is clearly better on contracts, letters and manuals. The progress window shows each chunk as it finishes.
 
