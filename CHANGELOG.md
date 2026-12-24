@@ -4,6 +4,15 @@ All notable changes to TinyTranslate will be documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
+## [1.1.1] — 2026-12-24
+
+### Fixed
+- `config.py`: when running as a PyInstaller `--onefile` executable (`sys.frozen`), `config.json` now persists under `%LOCALAPPDATA%\TinyTranslate` (or `TINYTRANSLATE_CONFIG_DIR`) instead of ephemeral `%TEMP%\_MEIxxxx`, uses atomic temp-file writes, and migrates any legacy `config.json` next to `sys.executable`.
+- `core/registry.py`: when frozen, context-menu commands now register the installed executable (`sys.executable` / sibling `TinyTranslate.exe`) with proper quoting and a persistent icon instead of `.venv\Scripts\pythonw.exe` and paths inside `_MEIPASS`.
+- `tinytranslate.py`: error logs also write to the persistent config directory when frozen.
+
+---
+
 ## [1.1.0] — 2026-12-06
 
 ### Added

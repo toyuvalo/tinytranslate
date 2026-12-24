@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-TinyTranslate v1.1.0
+TinyTranslate v1.1.1
 Right-click any .txt, .docx, or .pdf → translate offline → save as filename_FR.txt
 No API key. No cloud. Uses Argos Translate local models, or the optional Hy-MT3 model.
 """
@@ -11,7 +11,7 @@ from pathlib import Path
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from config import load_config, VERSION
+from config import get_config_dir, load_config, VERSION
 from core.reader import read_file
 from core import backend
 from core.gui import ProgressWindow, alert
@@ -102,7 +102,9 @@ def _output_path(input_path: str, target_lang: str) -> str:
 def _write_log(file_path: str, exc: Exception):
     try:
         import traceback, datetime
-        log = Path(__file__).parent / "error.log"
+        log_dir = Path(get_config_dir())
+        log_dir.mkdir(parents=True, exist_ok=True)
+        log = log_dir / "error.log"
         with open(log, "a", encoding="utf-8") as f:
             f.write(f"\n[{datetime.datetime.now()}] {file_path}\n")
             f.write(traceback.format_exc())

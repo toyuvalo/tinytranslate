@@ -4,16 +4,51 @@ Rebuilds the Explorer flyout from currently installed Argos packs.
 Call register() after installing a new language pack.
 """
 import os
+import sys
 import winreg
 from pathlib import Path
 
-_ROOT     = Path(__file__).parent.parent
-_MENU     = "TinyTranslate"
-_EXTS     = [".txt", ".docx", ".pdf"]
-_PYTHONW  = str(_ROOT / ".venv" / "Scripts" / "pythonw.exe")
-_MAIN     = str(_ROOT / "tinytranslate.py")
-_SETTINGS = str(_ROOT / "settings.py")
-_ICON     = str(_ROOT / "assets" / "icon.ico")
+_ROOT = Path(__file__).resolve().parent.parent
+_MENU = "TinyTranslate"
+_EXTS = [".txt", ".docx", ".pdf"]
+
+
+def _runtime_paths() -> dict:
+    """Resolve executable, command builders, and icon for frozen or dev mode.
+
+    When frozen (PyInstaller --onefile), __file__ lives inside ephemeral
+    %TEMP%\\_MEIxxxx which is deleted on exit. Register the installed executable
+    (sys.executable / sibling TinyTranslate.exe) instead of .venv\\pythonw.exe.
+    """
+    if getattr(sys, "frozen", False):
+        exe = Path(os.path.abspath(sys.executable))
+        exe_dir = exe.parent
+        if exe.name.lower() == "tinytranslatesettings.exe":
+            main_exe = exe_dir / "TinyTranslate.exe"
+            settings_exe = exe
+        else:
+            main_exe = exe
+            sibling_settings = exe_dir / "TinyTranslateSettings.exe"
+            settings_exe = sibling_settings if sibling_settings.is_file() else exe
+
+        icon_file = exe_dir / "assets" / "icon.ico"
+        icon = str(icon_file) if icon_file.is_file() else f"{main_exe},0"
+        return {
+            "lang_cmd": lambda code: f'"{main_exe}" "%1" "{code}"',
+            "settings_cmd": f'"{settings_exe}"',
+            "icon": icon,
+        }
+
+    root = Path(__file__).resolve().parent.parent
+    pythonw = root / ".venv" / "Scripts" / "pythonw.exe"
+    main_py = root / "tinytranslate.py"
+    settings_py = root / "settings.py"
+    icon = str(root / "assets" / "icon.ico")
+    return {
+        "lang_cmd": lambda code: f'"{pythonw}" "{main_py}" "%1" "{code}"',
+        "settings_cmd": f'"{pythonw}" "{settings_py}"',
+        "icon": icon,
+    }
 
 
 def _del_tree(hive, path):
@@ -65,6 +100,10 @@ def register(source_code: str = "en") -> int:
     Returns the number of languages added.
     """
     langs = _installed_targets(source_code)
+    paths = _runtime_paths()
+    lang_cmd = paths["lang_cmd"]
+    settings_cmd = paths["settings_cmd"]
+    icon = paths["icon"]
 
     for ext in _EXTS:
         base  = f"Software\\Classes\\SystemFileAssociations\\{ext}\\shell\\{_MENU}"
@@ -77,7 +116,7 @@ def register(source_code: str = "en") -> int:
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, base) as k:
             winreg.SetValueEx(k, "MUIVerb",     0, winreg.REG_SZ, "Translate with TinyTranslate")
             winreg.SetValueEx(k, "SubCommands", 0, winreg.REG_SZ, "")
-            winreg.SetValueEx(k, "Icon",        0, winreg.REG_SZ, _ICON)
+            winreg.SetValueEx(k, "Icon",        0, winreg.REG_SZ, icon)
 
         # One item per installed language
         for code, name in langs:
@@ -85,16 +124,14 @@ def register(source_code: str = "en") -> int:
             with winreg.CreateKey(winreg.HKEY_CURRENT_USER, lkey) as k:
                 winreg.SetValueEx(k, "", 0, winreg.REG_SZ, name)
             with winreg.CreateKey(winreg.HKEY_CURRENT_USER, lkey + "\\command") as k:
-                winreg.SetValueEx(k, "", 0, winreg.REG_SZ,
-                    f'"{_PYTHONW}" "{_MAIN}" "%1" "{code}"')
+                winreg.SetValueEx(k, "", 0, winreg.REG_SZ, lang_cmd(code))
 
         # "Add more languages..." always last
         mkey = shell + "\\zz_more"
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, mkey) as k:
             winreg.SetValueEx(k, "", 0, winreg.REG_SZ, "Add more languages...")
         with winreg.CreateKey(winreg.HKEY_CURRENT_USER, mkey + "\\command") as k:
-            winreg.SetValueEx(k, "", 0, winreg.REG_SZ,
-                f'"{_PYTHONW}" "{_SETTINGS}"')
+            winreg.SetValueEx(k, "", 0, winreg.REG_SZ, settings_cmd)
 
     return len(langs)
 
