@@ -4,6 +4,13 @@ All notable changes to TinyTranslate will be documented here.
 Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 Versioning: [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
 
+## [1.1.2] — 2026-12-25
+
+### Fixed
+- `installer/tinytranslate.iss`: corrected `MyAppURL` from `github.com/dvlce/tinytranslate` to `https://github.com/toyuvalo/tinytranslate`.
+
+---
+
 ## [1.1.1] — 2026-12-24
 
 ### Fixed
