@@ -11,7 +11,7 @@ import shutil
 import sys
 import tempfile
 
-VERSION = "1.1.1"
+VERSION = "1.1.2"
 
 # Single source of truth for language names — used by settings.py and core/registry.py
 LANGUAGES = {

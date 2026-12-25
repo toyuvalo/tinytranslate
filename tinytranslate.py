@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-TinyTranslate v1.1.1
+TinyTranslate v1.1.2
 Right-click any .txt, .docx, or .pdf → translate offline → save as filename_FR.txt
 No API key. No cloud. Uses Argos Translate local models, or the optional Hy-MT3 model.
 """
